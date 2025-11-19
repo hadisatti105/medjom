@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request
 import requests
+import os
 
 app = Flask(__name__)
 
@@ -13,13 +14,13 @@ def index():
     error = None
 
     if request.method == 'POST':
-        # Retrieve form inputs
+        # Get form inputs
         lead_phone_number = request.form.get('lead_phone_number')
         state = request.form.get('state')
         zip_code = request.form.get('zip_code')
         external_id = request.form.get('external_id')  # Hidden field
 
-        # Prepare headers and payload
+        # Headers and payload
         headers = {
             'Authorization': API_KEY,
             'Content-Type': 'application/json'
@@ -33,16 +34,17 @@ def index():
         }
 
         try:
-            # Send POST request to Utilization API
             response = requests.post(API_URL, json=payload, headers=headers)
-            response.raise_for_status()  # Raise error for bad status
+            response.raise_for_status()
             result = response.json()
         except requests.exceptions.RequestException as e:
             error = f"API request failed: {str(e)}"
         except ValueError:
-            error = "Failed to parse JSON response from the API."
+            error = "Failed to parse JSON response."
 
     return render_template('form.html', result=result, error=error)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    # Required for Render deployment
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=True)
